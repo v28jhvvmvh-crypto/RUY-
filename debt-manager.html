@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MoneyLend Pro – ระบบจัดการหนี้</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap');
+
+  :root {
+    --bg:       #0d0f14;
+    --surface:  #161922;
+    --card:     #1e2330;
+    --border:   #2a3040;
+    --accent:   #f5a623;
+    --accent2:  #e84040;
+    --green:    #2ec97e;
+    --text:     #e8eaf0;
+    --muted:    #7a8299;
+    --danger:   #e84040;
+    --safe:     #2ec97e;
+    --warning:  #f5a623;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Sarabun', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* ─── TOP BAR ─── */
+  .topbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky; top: 0; z-index: 100;
+  }
+  .logo { display: flex; align-items: center; gap: 10px; }
+  .logo-icon {
+    width: 36px; height: 36px;
+    background: var(--accent);
+    border-radius: 8px;
+    display: grid; place-items: center;
+    font-size: 18px;
+  }
+  .logo-text { font-size: 18px; font-weight: 700; letter-spacing: .5px; }
+  .logo-sub  { font-size: 11px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; }
+  .nav-tabs  { display: flex; gap: 4px; }
+  .nav-tab {
+    padding: 7px 18px; border-radius: 8px; border: none;
+    background: transparent; color: var(--muted);
+    font-family: 'Sarabun', sans-serif; font-size: 14px;
+    cursor: pointer; transition: all .2s;
+  }
+  .nav-tab.active, .nav-tab:hover { background: var(--card); color: var(--text); }
+  .nav-tab.active { color: var(--accent); }
+
+  /* ─── MAIN ─── */
+  .main { max-width: 1100px; margin: 0 auto; padding: 28px 20px; }
+
+  /* ─── SUMMARY CARDS ─── */
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 14px; margin-bottom: 28px;
+  }
+  .sum-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+  }
+  .sum-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+  .sum-value { font-family: 'IBM Plex Mono', monospace; font-size: 26px; font-weight: 600; }
+  .sum-value.green  { color: var(--green); }
+  .sum-value.red    { color: var(--danger); }
+  .sum-value.amber  { color: var(--accent); }
+  .sum-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+  /* ─── SECTION ─── */
+  .section-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  .section-title { font-size: 17px; font-weight: 600; }
+  .btn {
+    padding: 8px 18px; border-radius: 9px; border: none;
+    font-family: 'Sarabun', sans-serif; font-size: 14px; font-weight: 600;
+    cursor: pointer; transition: all .15s;
+  }
+  .btn-primary { background: var(--accent); color: #000; }
+  .btn-primary:hover { opacity: .88; }
+  .btn-danger  { background: var(--danger); color: #fff; }
+  .btn-sm      { padding: 5px 13px; font-size: 13px; }
+  .btn-ghost   { background: var(--border); color: var(--text); }
+
+  /* ─── DEBTOR TABLE ─── */
+  .table-wrap {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden; margin-bottom: 28px;
+  }
+  .debtor-table { width: 100%; border-collapse: collapse; }
+  .debtor-table th {
+    background: var(--surface);
+    padding: 12px 16px; text-align: left;
+    font-size: 12px; color: var(--muted);
+    text-transform: uppercase; letter-spacing: .8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .debtor-table td {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+    font-size: 14px;
+  }
+  .debtor-table tr:last-child td { border-bottom: none; }
+  .debtor-table tr:hover td { background: rgba(255,255,255,.025); }
+
+  .avatar-cell { display: flex; align-items: center; gap: 10px; }
+  .avatar {
+    width: 38px; height: 38px; border-radius: 50%;
+    object-fit: cover; border: 2px solid var(--border);
+    flex-shrink: 0; background: var(--border);
+    display: grid; place-items: center; font-size: 16px;
+  }
+  .debtor-name { font-weight: 600; font-size: 14px; }
+  .debtor-dob  { font-size: 11px; color: var(--muted); }
+
+  .badge {
+    display: inline-block; padding: 3px 10px; border-radius: 20px;
+    font-size: 12px; font-weight: 600;
+  }
+  .badge-ok      { background: rgba(46,201,126,.15); color: var(--green); }
+  .badge-warn    { background: rgba(245,166,35,.15);  color: var(--accent); }
+  .badge-danger  { background: rgba(232,64,64,.15);   color: var(--danger); }
+  .badge-settled { background: rgba(122,130,153,.15); color: var(--muted); }
+
+  .mono { font-family: 'IBM Plex Mono', monospace; }
+
+  /* ─── MODAL ─── */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,.7); z-index: 200;
+    align-items: center; justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 18px; padding: 30px; width: 100%; max-width: 540px;
+    max-height: 90vh; overflow-y: auto; position: relative;
+  }
+  .modal-title { font-size: 20px; font-weight: 700; margin-bottom: 22px; }
+  .modal-close {
+    position: absolute; top: 18px; right: 18px;
+    background: var(--border); border: none; border-radius: 50%;
+    width: 30px; height: 30px; cursor: pointer; color: var(--text);
+    font-size: 16px; display: grid; place-items: center;
+  }
+
+  /* ─── FORM ─── */
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+  .form-row.single { grid-template-columns: 1fr; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  label { font-size: 13px; color: var(--muted); font-weight: 500; }
+  input, select, textarea {
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 9px; padding: 10px 13px;
+    color: var(--text); font-family: 'Sarabun', sans-serif; font-size: 14px;
+    outline: none; transition: border-color .15s;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+  .img-upload-box {
+    border: 2px dashed var(--border); border-radius: 12px;
+    padding: 20px; text-align: center; cursor: pointer;
+    transition: border-color .2s;
+  }
+  .img-upload-box:hover { border-color: var(--accent); }
+  .img-preview {
+    width: 80px; height: 80px; border-radius: 50%;
+    object-fit: cover; margin: 0 auto 10px;
+    display: block; border: 2px solid var(--accent);
+  }
+  .calc-result {
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px 16px; margin-top: 14px;
+  }
+  .calc-row { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 6px; }
+  .calc-row:last-child { margin-bottom: 0; }
+  .calc-total { font-size: 16px; font-weight: 700; color: var(--accent); }
+
+  /* ─── INCOME/EXPENSE ─── */
+  .tx-list { display: flex; flex-direction: column; gap: 8px; }
+  .tx-item {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 14px 18px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .tx-info { display: flex; flex-direction: column; gap: 3px; }
+  .tx-title { font-size: 14px; font-weight: 600; }
+  .tx-date  { font-size: 12px; color: var(--muted); }
+  .tx-amount { font-family: 'IBM Plex Mono', monospace; font-size: 16px; font-weight: 600; }
+  .tx-amount.income  { color: var(--green); }
+  .tx-amount.expense { color: var(--danger); }
+
+  .empty-state {
+    text-align: center; padding: 40px 20px; color: var(--muted);
+    font-size: 14px;
+  }
+
+  /* ─── PROGRESS BAR ─── */
+  .progress-wrap { background: var(--border); border-radius: 4px; height: 6px; margin-top: 6px; }
+  .progress-bar  { height: 6px; border-radius: 4px; background: var(--accent); transition: width .3s; }
+  .progress-bar.danger { background: var(--danger); }
+
+  /* ─── TABS inside section ─── */
+  .inner-tabs { display: flex; gap: 6px; margin-bottom: 18px; }
+  .inner-tab {
+    padding: 6px 16px; border-radius: 7px; border: 1px solid var(--border);
+    background: transparent; color: var(--muted);
+    font-family: 'Sarabun', sans-serif; font-size: 13px;
+    cursor: pointer; transition: all .15s;
+  }
+  .inner-tab.active { background: var(--accent); border-color: var(--accent); color: #000; font-weight: 700; }
+
+  /* toast */
+  #toast {
+    position: fixed; bottom: 28px; right: 28px;
+    background: var(--green); color: #000;
+    padding: 12px 22px; border-radius: 10px;
+    font-weight: 700; font-size: 14px;
+    opacity: 0; transform: translateY(10px);
+    transition: all .25s; pointer-events: none; z-index: 999;
+  }
+  #toast.show { opacity: 1; transform: translateY(0); }
+
+  @media(max-width:640px){
+    .topbar { padding: 12px 16px; flex-direction: column; gap: 10px; }
+    .form-row { grid-template-columns: 1fr; }
+    .summary-grid { grid-template-columns: 1fr 1fr; }
+    .debtor-table th:nth-child(4),
+    .debtor-table td:nth-child(4) { display:none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="logo">
+    <div class="logo-icon">💰</div>
+    <div>
+      <div class="logo-text">MoneyLend Pro</div>
+      <div class="logo-sub">ระบบจัดการเงินกู้</div>
+    </div>
+  </div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showPage('debtors')">📋 ลูกหนี้</button>
+    <button class="nav-tab" onclick="showPage('cashflow')">💼 รายรับ-รายจ่าย</button>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- SUMMARY CARDS -->
+  <div class="summary-grid">
+    <div class="sum-card">
+      <div class="sum-label">💰 ยอดหนี้รวมทั้งหมด</div>
+      <div class="sum-value amber mono" id="totalDebt">฿0.00</div>
+      <div class="sum-sub" id="totalDebtors">0 คน</div>
+    </div>
+    <div class="sum-card">
+      <div class="sum-label">📈 รายรับรวม</div>
+      <div class="sum-value green mono" id="totalIncome">฿0.00</div>
+      <div class="sum-sub">เงินที่ได้รับทั้งหมด</div>
+    </div>
+    <div class="sum-card">
+      <div class="sum-label">📉 รายจ่ายรวม</div>
+      <div class="sum-value red mono" id="totalExpense">฿0.00</div>
+      <div class="sum-sub">เงินที่จ่ายออกไปทั้งหมด</div>
+    </div>
+    <div class="sum-card">
+      <div class="sum-label">🏦 กำไรสุทธิ</div>
+      <div class="sum-value mono" id="netBalance">฿0.00</div>
+      <div class="sum-sub">รายรับ - รายจ่าย</div>
+    </div>
+  </div>
+
+  <!-- ═══ PAGE: DEBTORS ═══ -->
+  <div id="page-debtors">
+    <div class="section-header">
+      <div class="section-title">📋 รายชื่อลูกหนี้</div>
+      <button class="btn btn-primary" onclick="openDebtorModal()">+ เพิ่มลูกหนี้</button>
+    </div>
+    <div class="table-wrap">
+      <table class="debtor-table">
+        <thead>
+          <tr>
+            <th>ผู้กู้</th>
+            <th>เงินต้น</th>
+            <th>ดอกเบี้ย %</th>
+            <th>ยอดรวมที่ต้องคืน</th>
+            <th>ครบกำหนด</th>
+            <th>สถานะ</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="debtorTableBody">
+          <tr><td colspan="7"><div class="empty-state">ยังไม่มีลูกหนี้ — กดปุ่ม "เพิ่มลูกหนี้" เพื่อเริ่มต้น</div></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <!-- Upcoming due dates -->
+    <div class="section-header">
+      <div class="section-title">⏰ กำหนดชำระที่ใกล้จะถึง</div>
+    </div>
+    <div id="upcomingList" class="tx-list">
+      <div class="empty-state">ยังไม่มีรายการ</div>
+    </div>
+  </div>
+
+  <!-- ═══ PAGE: CASHFLOW ═══ -->
+  <div id="page-cashflow" style="display:none">
+    <div class="section-header">
+      <div class="section-title">💼 รายรับ – รายจ่าย</div>
+      <button class="btn btn-primary" onclick="openCashModal()">+ เพิ่มรายการ</button>
+    </div>
+    <div class="inner-tabs">
+      <button class="inner-tab active" onclick="filterCash('all',this)">ทั้งหมด</button>
+      <button class="inner-tab" onclick="filterCash('income',this)">รายรับ</button>
+      <button class="inner-tab" onclick="filterCash('expense',this)">รายจ่าย</button>
+    </div>
+    <div id="cashList" class="tx-list">
+      <div class="empty-state">ยังไม่มีรายการ</div>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<!-- ═══════════════════════════ MODAL: DEBTOR ═══════════════════════════ -->
+<div class="modal-overlay" id="debtorModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeDebtorModal()">✕</button>
+    <div class="modal-title">🆕 เพิ่มข้อมูลลูกหนี้</div>
+
+    <div class="form-row single">
+      <div class="form-group">
+        <label>📷 รูปผู้กู้</label>
+        <div class="img-upload-box" onclick="document.getElementById('avatarInput').click()">
+          <img id="avatarPreview" class="img-preview" src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iODAiIGhlaWdodD0iODAiIHZpZXdCb3g9IjAgMCA4MCA4MCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48Y2lyY2xlIGN4PSI0MCIgY3k9IjQwIiByPSI0MCIgZmlsbD0iIzJhMzA0MCIvPjxjaXJjbGUgY3g9IjQwIiBjeT0iMzIiIHI9IjEyIiBmaWxsPSIjN2E4Mjk5Ii8+PHBhdGggZD0iTTEyIDY4YzAtMTUuNDY0IDEyLjUzNi0yOCAyOC0yOHMyOCAxMi41MzYgMjggMjgiIGZpbGw9IiM3YTgyOTkiLz48L3N2Zz4=" alt="avatar">
+          <div style="font-size:13px;color:var(--muted)">คลิกเพื่ออัปโหลดรูปภาพ</div>
+        </div>
+        <input type="file" id="avatarInput" accept="image/*" style="display:none" onchange="previewAvatar(event)">
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>ชื่อ</label>
+        <input id="d_fname" type="text" placeholder="เช่น สมชาย">
+      </div>
+      <div class="form-group">
+        <label>นามสกุล</label>
+        <input id="d_lname" type="text" placeholder="เช่น ใจดี">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>📅 วันเดือนปีเกิด</label>
+        <input id="d_dob" type="date">
+      </div>
+      <div class="form-group">
+        <label>📞 เบอร์โทรศัพท์</label>
+        <input id="d_phone" type="tel" placeholder="0812345678">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>💵 จำนวนเงินที่กู้ (บาท)</label>
+        <input id="d_principal" type="number" placeholder="เช่น 10000" oninput="calcDebt()">
+      </div>
+      <div class="form-group">
+        <label>📊 อัตราดอกเบี้ย (%)</label>
+        <input id="d_rate" type="number" placeholder="เช่น 10" value="10" oninput="calcDebt()">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>📅 วันที่กู้</label>
+        <input id="d_loanDate" type="date" oninput="calcDebt()">
+      </div>
+      <div class="form-group">
+        <label>📅 วันที่ต้องคืน</label>
+        <input id="d_dueDate" type="date" oninput="calcDebt()">
+      </div>
+    </div>
+    <div class="form-row single">
+      <div class="form-group">
+        <label>📝 หมายเหตุ</label>
+        <textarea id="d_note" rows="2" placeholder="เช่น เงินกู้ฉุกเฉิน, ค้ำประกันโดย..."></textarea>
+      </div>
+    </div>
+
+    <!-- Calculation result -->
+    <div class="calc-result" id="calcResult" style="display:none">
+      <div style="font-size:13px;color:var(--muted);margin-bottom:10px;text-transform:uppercase;letter-spacing:.8px;">📊 ผลการคำนวณ</div>
+      <div class="calc-row"><span>เงินต้น</span><span class="mono" id="r_principal">-</span></div>
+      <div class="calc-row"><span>จำนวนวัน</span><span class="mono" id="r_days">-</span></div>
+      <div class="calc-row"><span>ดอกเบี้ย (<span id="r_rateLabel">10</span>%)</span><span class="mono" id="r_interest">-</span></div>
+      <div style="border-top:1px solid var(--border);margin:10px 0"></div>
+      <div class="calc-row calc-total"><span>ยอดรวมที่ต้องคืน</span><span class="mono" id="r_total">-</span></div>
+    </div>
+
+    <div style="display:flex;gap:10px;margin-top:20px">
+      <button class="btn btn-ghost" style="flex:1" onclick="closeDebtorModal()">ยกเลิก</button>
+      <button class="btn btn-primary" style="flex:2" onclick="saveDebtor()">💾 บันทึกลูกหนี้</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════ MODAL: DEBTOR DETAIL ═══════════════════════════ -->
+<div class="modal-overlay" id="debtorDetailModal">
+  <div class="modal">
+    <button class="modal-close" onclick="document.getElementById('debtorDetailModal').classList.remove('open')">✕</button>
+    <div id="debtorDetailContent"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════ MODAL: CASHFLOW ═══════════════════════════ -->
+<div class="modal-overlay" id="cashModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeCashModal()">✕</button>
+    <div class="modal-title">💼 เพิ่มรายการรายรับ/รายจ่าย</div>
+    <div class="form-row single">
+      <div class="form-group">
+        <label>ประเภท</label>
+        <select id="c_type">
+          <option value="income">📈 รายรับ</option>
+          <option value="expense">📉 รายจ่าย</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>รายการ</label>
+        <input id="c_title" type="text" placeholder="เช่น รับดอกเบี้ย, ค่าใช้จ่าย...">
+      </div>
+      <div class="form-group">
+        <label>จำนวนเงิน (บาท)</label>
+        <input id="c_amount" type="number" placeholder="0.00">
+      </div>
+    </div>
+    <div class="form-row single">
+      <div class="form-group">
+        <label>📅 วันที่</label>
+        <input id="c_date" type="date">
+      </div>
+    </div>
+    <div class="form-row single">
+      <div class="form-group">
+        <label>📝 หมายเหตุ</label>
+        <input id="c_note" type="text" placeholder="(ไม่บังคับ)">
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:20px">
+      <button class="btn btn-ghost" style="flex:1" onclick="closeCashModal()">ยกเลิก</button>
+      <button class="btn btn-primary" style="flex:2" onclick="saveCash()">💾 บันทึก</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<script>
+/* ═══════════════ STATE ═══════════════ */
+let debtors   = JSON.parse(localStorage.getItem('moneylend_debtors')   || '[]');
+let cashflows = JSON.parse(localStorage.getItem('moneylend_cashflows') || '[]');
+let avatarBase64 = '';
+let editDebtorId = null;
+
+/* ═══════════════ HELPERS ═══════════════ */
+const fmt = n => '฿' + Number(n).toLocaleString('th-TH', {minimumFractionDigits:2, maximumFractionDigits:2});
+const fmtDate = d => d ? new Date(d).toLocaleDateString('th-TH',{day:'2-digit',month:'short',year:'numeric'}) : '-';
+const save = () => {
+  localStorage.setItem('moneylend_debtors',   JSON.stringify(debtors));
+  localStorage.setItem('moneylend_cashflows', JSON.stringify(cashflows));
+};
+const toast = msg => {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'), 2500);
+};
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+
+/* ═══════════════ INTEREST CALC ═══════════════ */
+function computeDebt(principal, ratePercent, loanDate, dueDate) {
+  const p = parseFloat(principal) || 0;
+  const r = parseFloat(ratePercent) || 0;
+  if (!loanDate || !dueDate) return { principal: p, interest: 0, total: p, days: 0 };
+  const days = Math.max(0, Math.round((new Date(dueDate) - new Date(loanDate)) / 86400000));
+  const interest = p * (r / 100) * (days / 365);
+  return { principal: p, interest, total: p + interest, days, rate: r };
+}
+
+/* ═══════════════ LIVE CALC IN MODAL ═══════════════ */
+function calcDebt() {
+  const res = computeDebt(
+    document.getElementById('d_principal').value,
+    document.getElementById('d_rate').value,
+    document.getElementById('d_loanDate').value,
+    document.getElementById('d_dueDate').value
+  );
+  const box = document.getElementById('calcResult');
+  if (res.principal > 0) {
+    box.style.display = 'block';
+    document.getElementById('r_principal').textContent = fmt(res.principal);
+    document.getElementById('r_days').textContent      = res.days + ' วัน';
+    document.getElementById('r_rateLabel').textContent = res.rate || 10;
+    document.getElementById('r_interest').textContent  = fmt(res.interest);
+    document.getElementById('r_total').textContent     = fmt(res.total);
+  } else {
+    box.style.display = 'none';
+  }
+}
+
+/* ═══════════════ STATUS ═══════════════ */
+function getStatus(d) {
+  if (d.settled) return { label:'ชำระแล้ว', cls:'badge-settled' };
+  const today = new Date(); today.setHours(0,0,0,0);
+  const due   = new Date(d.dueDate);
+  const diff  = Math.round((due - today) / 86400000);
+  if (diff < 0)  return { label:`เกินกำหนด ${Math.abs(diff)} วัน`, cls:'badge-danger' };
+  if (diff === 0) return { label:'ครบกำหนดวันนี้!', cls:'badge-danger' };
+  if (diff <= 7)  return { label:`อีก ${diff} วัน`, cls:'badge-warn' };
+  return { label:`อีก ${diff} วัน`, cls:'badge-ok' };
+}
+
+/* ═══════════════ SUMMARY ═══════════════ */
+function updateSummary() {
+  const activeDebt = debtors.filter(d=>!d.settled);
+  const totalDebt  = activeDebt.reduce((s,d)=>{
+    const res = computeDebt(d.principal, d.rate, d.loanDate, d.dueDate);
+    return s + res.total;
+  }, 0);
+
+  const totalIncome  = cashflows.filter(c=>c.type==='income').reduce((s,c)=>s+c.amount,0);
+  const totalExpense = cashflows.filter(c=>c.type==='expense').reduce((s,c)=>s+c.amount,0);
+  const net = totalIncome - totalExpense;
+
+  document.getElementById('totalDebt').textContent    = fmt(totalDebt);
+  document.getElementById('totalDebtors').textContent = activeDebt.length + ' คน';
+  document.getElementById('totalIncome').textContent  = fmt(totalIncome);
+  document.getElementById('totalExpense').textContent = fmt(totalExpense);
+  const nb = document.getElementById('netBalance');
+  nb.textContent = fmt(net);
+  nb.className = 'sum-value mono ' + (net >= 0 ? 'green' : 'red');
+}
+
+/* ═══════════════ RENDER DEBTORS ═══════════════ */
+function renderDebtors() {
+  const tbody = document.getElementById('debtorTableBody');
+  if (debtors.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="7"><div class="empty-state">ยังไม่มีลูกหนี้ — กดปุ่ม "เพิ่มลูกหนี้" เพื่อเริ่มต้น</div></td></tr>';
+    return;
+  }
+  tbody.innerHTML = debtors.map(d => {
+    const res = computeDebt(d.principal, d.rate, d.loanDate, d.dueDate);
+    const st  = getStatus(d);
+    const avatarEl = d.avatar
+      ? `<img class="avatar" src="${d.avatar}" alt="${d.fname}">`
+      : `<div class="avatar">👤</div>`;
+    return `<tr>
+      <td>
+        <div class="avatar-cell">
+          ${avatarEl}
+          <div>
+            <div class="debtor-name">${d.fname} ${d.lname}</div>
+            <div class="debtor-dob">${d.phone || ''} ${d.dob ? '| เกิด '+fmtDate(d.dob) : ''}</div>
+          </div>
+        </div>
+      </td>
+      <td class="mono">${fmt(d.principal)}</td>
+      <td>${d.rate}%</td>
+      <td class="mono" style="color:var(--accent);font-weight:700">${fmt(res.total)}</td>
+      <td style="font-size:13px">${fmtDate(d.dueDate)}</td>
+      <td><span class="badge ${st.cls}">${st.label}</span></td>
+      <td>
+        <div style="display:flex;gap:6px">
+          <button class="btn btn-ghost btn-sm" onclick="viewDebtor('${d.id}')">👁</button>
+          ${!d.settled ? `<button class="btn btn-sm" style="background:var(--green);color:#000" onclick="settleDebtor('${d.id}')">✓ รับเงิน</button>` : ''}
+          <button class="btn btn-danger btn-sm" onclick="deleteDebtor('${d.id}')">🗑</button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+/* ═══════════════ UPCOMING ═══════════════ */
+function renderUpcoming() {
+  const el = document.getElementById('upcomingList');
+  const today = new Date(); today.setHours(0,0,0,0);
+  const upcoming = debtors
+    .filter(d => !d.settled)
+    .map(d => ({ ...d, diff: Math.round((new Date(d.dueDate)-today)/86400000) }))
+    .filter(d => d.diff >= 0 && d.diff <= 30)
+    .sort((a,b) => a.diff - b.diff);
+
+  if (upcoming.length === 0) {
+    el.innerHTML = '<div class="empty-state">ไม่มีกำหนดชำระในอีก 30 วัน</div>'; return;
+  }
+  el.innerHTML = upcoming.map(d => {
+    const res = computeDebt(d.principal, d.rate, d.loanDate, d.dueDate);
+    const pct = Math.min(100, Math.round((d.days ? (d.days - d.diff)/d.days : 0)*100));
+    const barCls = d.diff <= 3 ? 'danger' : '';
+    return `<div class="tx-item">
+      <div class="tx-info">
+        <div class="tx-title">${d.fname} ${d.lname}</div>
+        <div class="tx-date">ครบกำหนด: ${fmtDate(d.dueDate)} — อีก ${d.diff} วัน</div>
+        <div class="progress-wrap" style="width:180px">
+          <div class="progress-bar ${barCls}" style="width:${pct}%"></div>
+        </div>
+      </div>
+      <div class="tx-amount income">${fmt(res.total)}</div>
+    </div>`;
+  }).join('');
+}
+
+/* ═══════════════ DEBTOR MODAL OPEN/CLOSE ═══════════════ */
+function openDebtorModal(id = null) {
+  editDebtorId = id;
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('d_fname').value     = '';
+  document.getElementById('d_lname').value     = '';
+  document.getElementById('d_dob').value       = '';
+  document.getElementById('d_phone').value     = '';
+  document.getElementById('d_principal').value = '';
+  document.getElementById('d_rate').value      = '10';
+  document.getElementById('d_loanDate').value  = today;
+  document.getElementById('d_dueDate').value   = '';
+  document.getElementById('d_note').value      = '';
+  document.getElementById('calcResult').style.display = 'none';
+  avatarBase64 = '';
+  document.getElementById('avatarPreview').src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iODAiIGhlaWdodD0iODAiIHZpZXdCb3g9IjAgMCA4MCA4MCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48Y2lyY2xlIGN4PSI0MCIgY3k9IjQwIiByPSI0MCIgZmlsbD0iIzJhMzA0MCIvPjxjaXJjbGUgY3g9IjQwIiBjeT0iMzIiIHI9IjEyIiBmaWxsPSIjN2E4Mjk5Ii8+PHBhdGggZD0iTTEyIDY4YzAtMTUuNDY0IDEyLjUzNiAtMjggMjgtMjhzMjggMTIuNTM2IDI4IDI4IiBmaWxsPSIjN2E4Mjk5Ii8+PC9zdmc+';
+
+  if (id) {
+    const d = debtors.find(x => x.id === id);
+    if (d) {
+      document.getElementById('d_fname').value     = d.fname;
+      document.getElementById('d_lname').value     = d.lname;
+      document.getElementById('d_dob').value       = d.dob;
+      document.getElementById('d_phone').value     = d.phone;
+      document.getElementById('d_principal').value = d.principal;
+      document.getElementById('d_rate').value      = d.rate;
+      document.getElementById('d_loanDate').value  = d.loanDate;
+      document.getElementById('d_dueDate').value   = d.dueDate;
+      document.getElementById('d_note').value      = d.note;
+      if (d.avatar) document.getElementById('avatarPreview').src = d.avatar;
+      avatarBase64 = d.avatar || '';
+      calcDebt();
+    }
+  }
+  document.getElementById('debtorModal').classList.add('open');
+}
+function closeDebtorModal() { document.getElementById('debtorModal').classList.remove('open'); }
+
+/* ═══════════════ PREVIEW AVATAR ═══════════════ */
+function previewAvatar(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    avatarBase64 = e.target.result;
+    document.getElementById('avatarPreview').src = avatarBase64;
+  };
+  reader.readAsDataURL(file);
+}
+
+/* ═══════════════ SAVE DEBTOR ═══════════════ */
+function saveDebtor() {
+  const fname = document.getElementById('d_fname').value.trim();
+  const lname = document.getElementById('d_lname').value.trim();
+  const principal = parseFloat(document.getElementById('d_principal').value);
+  const dueDate = document.getElementById('d_dueDate').value;
+  if (!fname || !lname) return alert('กรุณาใส่ชื่อและนามสกุล');
+  if (!principal || principal <= 0) return alert('กรุณาใส่จำนวนเงินที่กู้');
+  if (!dueDate) return alert('กรุณาระบุวันที่ต้องคืน');
+
+  const obj = {
+    id:        editDebtorId || uid(),
+    fname, lname,
+    dob:       document.getElementById('d_dob').value,
+    phone:     document.getElementById('d_phone').value.trim(),
+    principal,
+    rate:      parseFloat(document.getElementById('d_rate').value) || 10,
+    loanDate:  document.getElementById('d_loanDate').value,
+    dueDate,
+    note:      document.getElementById('d_note').value.trim(),
+    avatar:    avatarBase64,
+    settled:   false,
+    createdAt: new Date().toISOString(),
+  };
+
+  if (editDebtorId) {
+    const idx = debtors.findIndex(x => x.id === editDebtorId);
+    if (idx > -1) debtors[idx] = { ...debtors[idx], ...obj };
+  } else {
+    debtors.unshift(obj);
+  }
+  save(); renderDebtors(); renderUpcoming(); updateSummary();
+  closeDebtorModal();
+  toast('✅ บันทึกข้อมูลลูกหนี้แล้ว');
+}
+
+/* ═══════════════ VIEW DEBTOR DETAIL ═══════════════ */
+function viewDebtor(id) {
+  const d = debtors.find(x => x.id === id);
+  if (!d) return;
+  const res = computeDebt(d.principal, d.rate, d.loanDate, d.dueDate);
+  const st  = getStatus(d);
+  const avatarEl = d.avatar ? `<img src="${d.avatar}" style="width:80px;height:80px;border-radius:50%;object-fit:cover;border:3px solid var(--accent)">` : `<div style="width:80px;height:80px;border-radius:50%;background:var(--border);display:grid;place-items:center;font-size:40px">👤</div>`;
+  document.getElementById('debtorDetailContent').innerHTML = `
+    <div style="text-align:center;margin-bottom:20px">
+      ${avatarEl}
+      <div style="font-size:22px;font-weight:700;margin-top:10px">${d.fname} ${d.lname}</div>
+      <span class="badge ${st.cls}" style="margin-top:6px">${st.label}</span>
+    </div>
+    <div class="calc-result">
+      <div class="calc-row"><span>📅 วันเกิด</span><span>${fmtDate(d.dob) || '-'}</span></div>
+      <div class="calc-row"><span>📞 เบอร์โทร</span><span>${d.phone || '-'}</span></div>
+      <div class="calc-row"><span>💵 เงินต้น</span><span class="mono">${fmt(d.principal)}</span></div>
+      <div class="calc-row"><span>📊 ดอกเบี้ย</span><span>${d.rate}% ต่อปี</span></div>
+      <div class="calc-row"><span>📅 วันที่กู้</span><span>${fmtDate(d.loanDate)}</span></div>
+      <div class="calc-row"><span>📅 ครบกำหนด</span><span>${fmtDate(d.dueDate)}</span></div>
+      <div class="calc-row"><span>📆 จำนวนวัน</span><span>${res.days} วัน</span></div>
+      <div class="calc-row"><span>💰 ดอกเบี้ยรวม</span><span class="mono">${fmt(res.interest)}</span></div>
+      <div style="border-top:1px solid var(--border);margin:10px 0"></div>
+      <div class="calc-row calc-total"><span>💸 ยอดต้องคืนทั้งหมด</span><span class="mono">${fmt(res.total)}</span></div>
+    </div>
+    ${d.note ? `<div style="margin-top:14px;font-size:13px;color:var(--muted)">📝 หมายเหตุ: ${d.note}</div>` : ''}
+    <div style="display:flex;gap:8px;margin-top:20px">
+      <button class="btn btn-ghost" style="flex:1" onclick="document.getElementById('debtorDetailModal').classList.remove('open')">ปิด</button>
+      <button class="btn btn-primary" style="flex:1" onclick="document.getElementById('debtorDetailModal').classList.remove('open');openDebtorModal('${d.id}')">✏️ แก้ไข</button>
+      ${!d.settled ? `<button class="btn" style="flex:1;background:var(--green);color:#000;font-weight:700" onclick="document.getElementById('debtorDetailModal').classList.remove('open');settleDebtor('${d.id}')">✓ รับเงินคืน</button>` : ''}
+    </div>
+  `;
+  document.getElementById('debtorDetailModal').classList.add('open');
+}
+
+/* ═══════════════ SETTLE ═══════════════ */
+function settleDebtor(id) {
+  if (!confirm('ยืนยันว่าได้รับเงินคืนแล้วใช่ไหม?')) return;
+  const d = debtors.find(x => x.id === id);
+  if (d) { d.settled = true; d.settledAt = new Date().toISOString(); }
+  save(); renderDebtors(); renderUpcoming(); updateSummary();
+  toast('💚 บันทึกการรับเงินคืนเรียบร้อย');
+}
+
+/* ═══════════════ DELETE ═══════════════ */
+function deleteDebtor(id) {
+  if (!confirm('ลบรายชื่อลูกหนี้นี้ออกจากระบบ?')) return;
+  debtors = debtors.filter(x => x.id !== id);
+  save(); renderDebtors(); renderUpcoming(); updateSummary();
+  toast('🗑️ ลบข้อมูลลูกหนี้แล้ว');
+}
+
+/* ═══════════════ CASHFLOW ═══════════════ */
+let cashFilter = 'all';
+function openCashModal() {
+  document.getElementById('c_type').value   = 'income';
+  document.getElementById('c_title').value  = '';
+  document.getElementById('c_amount').value = '';
+  document.getElementById('c_date').value   = new Date().toISOString().split('T')[0];
+  document.getElementById('c_note').value   = '';
+  document.getElementById('cashModal').classList.add('open');
+}
+function closeCashModal() { document.getElementById('cashModal').classList.remove('open'); }
+
+function saveCash() {
+  const title = document.getElementById('c_title').value.trim();
+  const amount = parseFloat(document.getElementById('c_amount').value);
+  if (!title) return alert('กรุณาใส่ชื่อรายการ');
+  if (!amount || amount <= 0) return alert('กรุณาใส่จำนวนเงิน');
+  cashflows.unshift({
+    id: uid(),
+    type:   document.getElementById('c_type').value,
+    title,  amount,
+    date:   document.getElementById('c_date').value,
+    note:   document.getElementById('c_note').value.trim(),
+  });
+  save(); renderCash(); updateSummary(); closeCashModal();
+  toast('✅ บันทึกรายการแล้ว');
+}
+
+function filterCash(type, btn) {
+  cashFilter = type;
+  document.querySelectorAll('.inner-tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderCash();
+}
+
+function renderCash() {
+  const el = document.getElementById('cashList');
+  const list = cashFilter === 'all' ? cashflows : cashflows.filter(c => c.type === cashFilter);
+  if (list.length === 0) {
+    el.innerHTML = '<div class="empty-state">ยังไม่มีรายการ</div>'; return;
+  }
+  el.innerHTML = list.map(c => `
+    <div class="tx-item">
+      <div class="tx-info">
+        <div class="tx-title">${c.type === 'income' ? '📈' : '📉'} ${c.title}</div>
+        <div class="tx-date">${fmtDate(c.date)} ${c.note ? '· '+c.note : ''}</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <div class="tx-amount ${c.type}">${c.type==='income'?'+':'-'}${fmt(c.amount)}</div>
+        <button class="btn btn-danger btn-sm" onclick="deleteCash('${c.id}')">🗑</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function deleteCash(id) {
+  cashflows = cashflows.filter(x => x.id !== id);
+  save(); renderCash(); updateSummary();
+  toast('🗑️ ลบรายการแล้ว');
+}
+
+/* ═══════════════ PAGE NAV ═══════════════ */
+function showPage(page) {
+  document.getElementById('page-debtors').style.display  = page==='debtors'  ? '' : 'none';
+  document.getElementById('page-cashflow').style.display = page==='cashflow' ? '' : 'none';
+  document.querySelectorAll('.nav-tab').forEach((t,i) => {
+    t.classList.toggle('active', (i===0 && page==='debtors') || (i===1 && page==='cashflow'));
+  });
+}
+
+/* ═══════════════ INIT ═══════════════ */
+renderDebtors(); renderUpcoming(); renderCash(); updateSummary();
+</script>
+</body>
+</html>
